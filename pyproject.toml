@@ -21,6 +21,7 @@ dependencies = [
   "mlflow",
   "streamlit",
   "joblib",
+  "lightgbm",
 ]
 
 [project.optional-dependencies]

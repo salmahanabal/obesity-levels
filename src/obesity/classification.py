@@ -18,8 +18,16 @@ import mlflow
 import mlflow.sklearn
 import numpy as np
 import pandas as pd
+from lightgbm import LGBMClassifier
 from mlflow.models import infer_signature
-from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+from sklearn.ensemble import (
+    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+    StackingClassifier,
+    VotingClassifier,
+)
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -27,7 +35,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
@@ -69,6 +77,22 @@ def candidats_classe(graine: int) -> dict[str, tuple[object, dict]]:
         "gradient_boosting": (
             GradientBoostingClassifier(random_state=graine),
             {"modele__n_estimators": [100, 200], "modele__learning_rate": [0.05, 0.1]},
+        ),
+        "hist_gradient_boosting": (
+            HistGradientBoostingClassifier(random_state=graine),
+            {
+                "modele__learning_rate": [0.05, 0.1],
+                "modele__max_leaf_nodes": [15, 31],
+                "modele__l2_regularization": [0.0, 1.0],
+            },
+        ),
+        "lightgbm": (
+            LGBMClassifier(random_state=graine, n_jobs=1, verbose=-1),
+            {
+                "modele__n_estimators": [200, 400],
+                "modele__learning_rate": [0.05, 0.1],
+                "modele__num_leaves": [15, 31],
+            },
         ),
         "mlp": (
             MLPClassifier(max_iter=1500, random_state=graine),
@@ -148,6 +172,25 @@ def _figure_confusion(y_vrai, y_pred, titre: str):
     return fig
 
 
+def construire_ensembles(membres: dict, config: dict) -> dict:
+    """Vote (probabilités moyennées) et empilement des modèles déjà réglés.
+
+    Biais connu : les hyperparamètres des membres ont été choisis sur les mêmes plis que ceux
+    qui évaluent l'ensemble ; son score de validation croisée est donc légèrement optimiste.
+    """
+    estimateurs = list(membres.items())
+    cv = StratifiedKFold(config["cv_folds"], shuffle=True, random_state=config["seed"])
+    return {
+        "vote_top3": VotingClassifier(estimateurs, voting="soft"),
+        "stacking_top3": StackingClassifier(
+            estimateurs,
+            final_estimator=LogisticRegression(max_iter=2000),
+            cv=cv,
+            stack_method="predict_proba",
+        ),
+    }
+
+
 def entrainer_classification(config: dict | None = None, reinitialiser: bool = False):
     config = config or charger_config()
     verifier_base_propre(TACHE, reinitialiser, config)
@@ -175,32 +218,27 @@ def entrainer_classification(config: dict | None = None, reinitialiser: bool = F
     dossier_modeles = RACINE / "models" / TACHE
     dossier_modeles.mkdir(parents=True, exist_ok=True)
     lignes = []
-    for nom, (estimateur, grille, tache_entree, fuite) in candidats.items():
-        cols = colonnes_entree(tache_entree)
-        recherche = ajuster_candidat(
-            nom, estimateur, grille, train[cols], y_train, tache_entree, config
-        )
-        meilleur = recherche.best_estimator_
-        i = recherche.best_index_
-        cv_f1 = float(recherche.cv_results_["mean_test_score"][i])
-        cv_std = float(recherche.cv_results_["std_test_score"][i])
-        metriques = evaluer_test(meilleur, test[cols], y_test, synth_test)
-        pred = meilleur.predict(test[cols])
+
+    def enregistrer(nom, modele, cv_f1, cv_std, parametres, cols, fuite=False, ensemble=False):
+        metriques = evaluer_test(modele, test[cols], y_test, synth_test)
+        pred = modele.predict(test[cols])
         ligne = {
             "modele": nom,
             "leakage_reference": fuite,
+            "ensemble": ensemble,
             "cv_f1_macro": cv_f1,
             "cv_f1_std": cv_std,
-            "meilleurs_parametres": str(recherche.best_params_),
+            "meilleurs_parametres": parametres,
             "date_entrainement": datetime.now().isoformat(timespec="seconds"),
             **metriques,
         }
         lignes.append(ligne)
-        joblib.dump(meilleur, dossier_modeles / f"{nom}.joblib")
-
+        joblib.dump(modele, dossier_modeles / f"{nom}.joblib")
         with mlflow.start_run(experiment_id=id_exp, run_name=nom):
-            mlflow.set_tags(tags_communs(TACHE, nom, fuite, config))
-            mlflow.log_params({k: str(v) for k, v in recherche.best_params_.items()})
+            mlflow.set_tags(
+                {**tags_communs(TACHE, nom, fuite, config), "ensemble": str(ensemble).lower()}
+            )
+            mlflow.log_param("parametres", parametres[:500])
             mlflow.log_param("n_train", len(train))
             mlflow.log_metrics(
                 {k: v for k, v in ligne.items() if isinstance(v, float) and not np.isnan(v)}
@@ -209,7 +247,7 @@ def entrainer_classification(config: dict | None = None, reinitialiser: bool = F
             mlflow.log_figure(fig, "matrice_confusion.png")
             plt.close(fig)
             mlflow.sklearn.log_model(
-                meilleur,
+                modele,
                 name="model",
                 serialization_format="cloudpickle",
                 signature=infer_signature(test[cols].head(20), pred[:20]),
@@ -218,6 +256,62 @@ def entrainer_classification(config: dict | None = None, reinitialiser: bool = F
             f"{nom:32s} CV F1={cv_f1:.4f} (±{cv_std:.4f})  "
             f"test F1={metriques['test_global_f1_macro']:.4f}"
         )
+
+    # 1) candidats individuels (sans Weight ni Height)
+    cols = colonnes_entree("classe")
+    ajustes = {}
+    for nom, (estimateur, grille) in candidats_classe(config["seed"]).items():
+        recherche = ajuster_candidat(
+            nom, estimateur, grille, train[cols], y_train, "classe", config
+        )
+        i = recherche.best_index_
+        cv_f1 = float(recherche.cv_results_["mean_test_score"][i])
+        cv_std = float(recherche.cv_results_["std_test_score"][i])
+        ajustes[nom] = (recherche.best_estimator_, cv_f1)
+        enregistrer(
+            nom, recherche.best_estimator_, cv_f1, cv_std, str(recherche.best_params_), cols
+        )
+
+    # 2) ensembles des 3 meilleurs individuels selon la validation croisée (règle, pas de test)
+    top3 = sorted(ajustes, key=lambda n: ajustes[n][1], reverse=True)[:3]
+    membres = {nom: ajustes[nom][0] for nom in top3}
+    cv = StratifiedKFold(config["cv_folds"], shuffle=True, random_state=config["seed"])
+    for nom, ensemble in construire_ensembles(membres, config).items():
+        scores = cross_val_score(
+            ensemble, train[cols], y_train, scoring="f1_macro", cv=cv, n_jobs=-1
+        )
+        modele = ensemble.fit(train[cols], y_train)
+        enregistrer(
+            nom,
+            modele,
+            float(scores.mean()),
+            float(scores.std()),
+            f"membres={top3} ; hyperparamètres des membres choisis sur les mêmes plis",
+            cols,
+            ensemble=True,
+        )
+
+    # 3) run de contraste : Weight + Height donnés au modèle (fuite). Jamais retenu.
+    cols_fuite = colonnes_entree("fuite")
+    recherche = ajuster_candidat(
+        NOM_FUITE,
+        RandomForestClassifier(n_estimators=300, random_state=config["seed"], n_jobs=1),
+        {"modele__n_estimators": [300]},
+        train[cols_fuite],
+        y_train,
+        "fuite",
+        config,
+    )
+    i = recherche.best_index_
+    enregistrer(
+        NOM_FUITE,
+        recherche.best_estimator_,
+        float(recherche.cv_results_["mean_test_score"][i]),
+        float(recherche.cv_results_["std_test_score"][i]),
+        str(recherche.best_params_),
+        cols_fuite,
+        fuite=True,
+    )
 
     resultats = pd.DataFrame(lignes)
     sortie = RACINE / "reports" / "resultats_classification.csv"

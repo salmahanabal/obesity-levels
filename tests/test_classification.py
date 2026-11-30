@@ -2,11 +2,13 @@ import mlflow
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.tree import DecisionTreeClassifier
 
 from obesity.classification import (
     NOM_FUITE,
     ajuster_candidat,
     candidats_classe,
+    construire_ensembles,
     exactitude_a_un_pres,
     metriques_classe,
 )
@@ -18,13 +20,15 @@ from obesity.tracking import runs_existants, verifier_base_propre
 CONFIG = charger_config()
 
 
-def test_six_candidats():
+def test_candidats_individuels():
     assert set(candidats_classe(42)) == {
         "arbre_decision",
         "knn",
         "svm",
         "foret_aleatoire",
         "gradient_boosting",
+        "hist_gradient_boosting",
+        "lightgbm",
         "mlp",
     }
     assert NOM_FUITE not in candidats_classe(42)  # le contraste n'est jamais un candidat
@@ -90,3 +94,10 @@ def test_base_mlflow_refuse_les_doublons(tmp_path):
         verifier_base_propre("classe", False, config)
     verifier_base_propre("classe", True, config)  # nettoie les runs existants
     assert runs_existants("classe", config) == []
+
+
+def test_ensembles_construits_sur_les_membres_donnes():
+    membres = {"a": DecisionTreeClassifier(), "b": DecisionTreeClassifier()}
+    ensembles = construire_ensembles(membres, CONFIG)
+    assert set(ensembles) == {"vote_top3", "stacking_top3"}
+    assert [n for n, _ in ensembles["vote_top3"].estimators] == ["a", "b"]
