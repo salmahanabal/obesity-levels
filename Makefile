@@ -1,4 +1,4 @@
-.PHONY: install lint test clean-data
+.PHONY: install lint test data clean-data
 
 install:
 	pip install -e ".[dev]"
@@ -11,3 +11,7 @@ test:
 
 clean-data:
 	rm -rf data/processed
+
+data:
+	python -m obesity.data
+	python -m obesity.preprocessing
