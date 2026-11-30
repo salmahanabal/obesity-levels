@@ -1,0 +1,7 @@
+,valeur
+r2_train,0.5537372781680867
+r2_ajuste_train,0.5481628652652593
+rmse_test,18.01645936309877
+breusch_pagan_stat,279.2478757308611
+breusch_pagan_p,8.743401849320812e-49
+heteroscedasticite_a_5pct,True
