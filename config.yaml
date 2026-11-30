@@ -1,0 +1,28 @@
+# Configuration centrale du projet
+seed: 42
+test_size: 0.30
+
+uci_id: 544
+raw_csv: data/raw/ObesityDataSet_raw_and_data_sinthetic.csv
+
+paths:
+  clean: data/processed/clean.csv
+  train: data/processed/preprocessed_train.csv
+  test: data/processed/preprocessed_test.csv
+  split_indices: data/processed/split_indices.json
+
+target_class: NObeyesdad
+target_weight: Weight
+
+# Échelles ordinales arrondies à l'entier (décimales = artefacts de SMOTE)
+ordinal_scales: [FCVC, NCP, CH2O, FAF, TUE]
+
+# Attention : "no" doit rester entre guillemets (sinon lu comme un booléen en YAML)
+caec_calc_order: ["no", Sometimes, Frequently, Always]
+
+cv_folds: 5
+tie_threshold: 0.005
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment: obesity-levels

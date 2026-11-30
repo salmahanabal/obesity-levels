@@ -1,0 +1,29 @@
+# Documents privés
+PRD*.md
+
+# Données générées (regénérables)
+data/processed/
+data/interim/
+data/raw/*
+!data/raw/.gitkeep
+
+# MLflow
+mlruns/
+mlflow.db
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Divers
+.env
+.DS_Store

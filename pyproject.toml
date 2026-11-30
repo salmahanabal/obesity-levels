@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "obesity-levels"
+version = "0.1.0"
+description = "Classification des niveaux d'obésité, estimation du poids et interface de vérification"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Salma Hanabal" }]
+dependencies = [
+  "pandas",
+  "numpy",
+  "scikit-learn",
+  "statsmodels",
+  "matplotlib",
+  "seaborn",
+  "pyyaml",
+  "ucimlrepo",
+  "mlflow",
+  "streamlit",
+  "joblib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "nbconvert", "ipykernel", "reportlab"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
