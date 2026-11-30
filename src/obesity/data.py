@@ -9,6 +9,17 @@ import yaml
 
 RACINE = Path(__file__).resolve().parents[2]
 
+# Classes ordonnées de la plus légère à la plus lourde (sert à l'exactitude à ±1 classe)
+ORDRE_CLASSES = [
+    "Insufficient_Weight",
+    "Normal_Weight",
+    "Overweight_Level_I",
+    "Overweight_Level_II",
+    "Obesity_Type_I",
+    "Obesity_Type_II",
+    "Obesity_Type_III",
+]
+
 
 def charger_config(chemin: Path | None = None) -> dict:
     """Lit config.yaml à la racine du projet."""

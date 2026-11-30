@@ -11,17 +11,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 import seaborn as sns  # noqa: E402
 
-from obesity.data import RACINE, charger_config  # noqa: E402
-
-ORDRE_CLASSES = [
-    "Insufficient_Weight",
-    "Normal_Weight",
-    "Overweight_Level_I",
-    "Overweight_Level_II",
-    "Obesity_Type_I",
-    "Obesity_Type_II",
-    "Obesity_Type_III",
-]
+from obesity.data import ORDRE_CLASSES, RACINE, charger_config  # noqa: E402
 
 
 def diagnostic(df: pd.DataFrame) -> pd.DataFrame:

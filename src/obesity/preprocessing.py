@@ -26,6 +26,8 @@ NOMBRES = ["Age", "FCVC", "NCP", "CH2O", "FAF", "TUE"]
 # Variables d'entrée par tâche. Weight n'apparaît JAMAIS ; Height seulement pour le poids.
 FEATURES_CLASSE = BINAIRES + ORDINALES_TEXTE + ONE_HOT + NOMBRES
 FEATURES_POIDS = FEATURES_CLASSE + ["Height"]
+# Run de contraste UNIQUEMENT (fuite volontaire) : jamais utilisé pour un modèle retenu.
+FEATURES_FUITE = FEATURES_CLASSE + ["Weight", "Height"]
 
 COLONNES_REFERENCE = [
     "row_id",
@@ -37,20 +39,22 @@ COLONNES_REFERENCE = [
 
 
 def colonnes_entree(tache: str) -> list[str]:
-    """Colonnes brutes données au modèle : 'classe' ou 'poids'."""
+    """Colonnes brutes données au modèle : 'classe', 'poids' (ou 'fuite', contraste seul)."""
     if tache == "classe":
         return list(FEATURES_CLASSE)
     if tache == "poids":
         return list(FEATURES_POIDS)
-    raise ValueError(f"tâche inconnue : {tache!r} (attendu : 'classe' ou 'poids')")
+    if tache == "fuite":
+        return list(FEATURES_FUITE)
+    raise ValueError(f"tâche inconnue : {tache!r} (attendu : 'classe', 'poids' ou 'fuite')")
 
 
 def construire_preprocesseur(tache: str, config: dict | None = None) -> ColumnTransformer:
     """Préprocesseur non ajusté, à placer dans un Pipeline avec le modèle."""
     config = config or charger_config()
     ordre = [list(config["caec_calc_order"])] * len(ORDINALES_TEXTE)
-    nombres = NOMBRES + (["Height"] if tache == "poids" else [])
     colonnes_entree(tache)  # valide le nom de la tâche
+    nombres = NOMBRES + {"classe": [], "poids": ["Height"], "fuite": ["Weight", "Height"]}[tache]
     transfo = ColumnTransformer(
         [
             (

@@ -27,3 +27,6 @@ dist/
 # Divers
 .env
 .DS_Store
+
+# Modèles entraînés (regénérables)
+models/
