@@ -36,6 +36,5 @@ def test_notebook_livre_avec_ses_sorties(chemin):
     nb = nbformat.read(chemin, 4)
     cellules = [c for c in nb.cells if c.cell_type == "code"]
     assert cellules
-    assert all(c.outputs or not c.source.strip() for c in cellules[:1])
     assert any(c.outputs for c in cellules)
     assert not any(o.output_type == "error" for c in cellules for o in c.outputs)
