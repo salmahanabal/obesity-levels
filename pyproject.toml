@@ -22,10 +22,12 @@ dependencies = [
   "streamlit",
   "joblib",
   "lightgbm",
+  "fastapi",
+  "uvicorn",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "nbconvert", "nbclient", "ipykernel", "reportlab", "pypdf"]
+dev = ["pytest", "ruff", "nbconvert", "nbclient", "ipykernel", "reportlab", "pypdf", "httpx"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
