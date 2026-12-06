@@ -1,0 +1,7 @@
+[client]
+# Pas de bouton de téléchargement des résultats
+disableDataExport = true
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
