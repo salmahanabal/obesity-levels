@@ -1,0 +1,8 @@
+vraie_classe,Insufficient_Weight,Normal_Weight,Overweight_Level_I,Overweight_Level_II,Obesity_Type_I,Obesity_Type_II,Obesity_Type_III
+Insufficient_Weight,68,5,1,2,3,1,0
+Normal_Weight,6,52,11,10,6,0,0
+Overweight_Level_I,1,9,56,5,10,2,0
+Overweight_Level_II,2,6,7,57,9,5,1
+Obesity_Type_I,0,4,4,4,88,5,1
+Obesity_Type_II,0,3,2,2,1,81,0
+Obesity_Type_III,0,1,0,0,0,0,96

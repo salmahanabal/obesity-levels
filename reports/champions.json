@@ -1,0 +1,24 @@
+{
+  "classe": {
+    "modele": "vote_top3",
+    "cv_f1_macro": 0.7999438724776052,
+    "test_f1_macro": 0.7887436546775671,
+    "date_entrainement": "2026-11-30T14:57:45",
+    "egalite_avec": [
+      "stacking_top3",
+      "hist_gradient_boosting"
+    ],
+    "ensemble": true
+  },
+  "poids": {
+    "modele": "foret_aleatoire",
+    "cv_rmse": 9.079997880977091,
+    "test_rmse": 9.580197343809289,
+    "date_entrainement": "2026-11-30T19:30:30"
+  },
+  "coupure_surpoids_apprise": 26.900000000000027,
+  "registre_mlflow": {
+    "classe": "obesity-levels-classe v1",
+    "poids": "obesity-levels-poids v1"
+  }
+}
