@@ -1,4 +1,4 @@
-.PHONY: install lint test data train evaluate app clean-data
+.PHONY: install lint test data train evaluate app figures notebooks report clean-data
 
 install:
 	pip install -e ".[dev]"
@@ -25,3 +25,13 @@ evaluate:
 
 app:
 	streamlit run src/obesity/app.py
+
+figures:
+	python -m obesity.exploration
+	python -m obesity.resultats_figures
+
+notebooks:
+	python scripts/construire_notebooks.py
+
+report:
+	python -m obesity.rapport
