@@ -15,7 +15,9 @@ RUN apt-get update \
 
 COPY pyproject.toml README.md config.yaml ./
 COPY src ./src
-RUN pip install .
+# Installation éditable : le code reste sous /app/src, donc RACINE (calculée depuis __file__)
+# vaut /app et retrouve config.yaml, reports/, models/ et data/processed/.
+RUN pip install -e .
 
 COPY .streamlit ./.streamlit
 COPY reports ./reports
