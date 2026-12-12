@@ -353,7 +353,9 @@ display(Markdown(
             "## 4. Égalités et ensembles\n\nPlusieurs modèles sont statistiquement indiscernables "
             "en validation croisée. Les ensembles (vote, empilement) reçoivent des membres dont les "
             "hyperparamètres ont été choisis sur les mêmes plis : leur score de validation croisée "
-            "est un peu optimiste."
+            "est un peu optimiste. Ils ne sont donc **pas éligibles** au titre de champion (ils "
+            "restent entraînés et comparés). Cette exclusion a été décidée **après** avoir vu les "
+            "résultats : ce n'est pas une règle pré-enregistrée."
         ),
         code("""\
 c = champions.infos["classe"]

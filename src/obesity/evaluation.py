@@ -1,10 +1,17 @@
 """Évaluation : champions, tableaux comparatifs, cohérence IMC et synthétique / collecté.
 
 Règle de choix du champion (écrite, aucune sélection à la main, jamais sur le test) :
-- classification : plus grand F1 macro de validation croisée du train, run de contraste exclu ;
+- classification : plus grand F1 macro de validation croisée du train, run de contraste ET
+  ensembles exclus (voir ci-dessous) ;
 - poids : plus petit RMSE de validation croisée du train.
 Si d'autres modèles sont à moins de `tie_threshold` (0,005) de F1 du champion, on le signale
 comme ÉGALITÉ.
+
+Pourquoi les ensembles ne sont pas éligibles (décision prise APRÈS avoir vu que `vote_top3`
+arrivait en tête, avec 0,004 d'avance : ce n'est donc pas une règle pré-enregistrée) : leurs
+membres sont choisis sur les mêmes plis de validation croisée que ceux qui les notent, donc
+leur score est biaisé à la hausse ; à égalité statistique, on préfère le modèle simple. Les
+ensembles restent entraînés, comparés et visibles dans les tableaux.
 """
 
 from __future__ import annotations
@@ -28,12 +35,18 @@ PORTEES = ("global", "synthetique", "collecte")
 
 # --------------------------------------------------------------------------- champions
 def choisir_champion_classe(resultats: pd.DataFrame, seuil: float) -> dict:
-    """Meilleur F1 macro de validation croisée, hors run de contraste ; signale les égalités."""
-    eligibles = resultats[~resultats["leakage_reference"].astype(bool)]
+    """Meilleur F1 macro de validation croisée, hors contraste et ensembles ; signale les égalités.
+
+    Les ensembles ne sont pas éligibles, mais ils comptent dans `egalite_avec` s'ils sont à
+    moins du seuil du champion : on dit ainsi qu'ils sont à égalité sans les retenir.
+    """
+    sans_fuite = resultats[~resultats["leakage_reference"].astype(bool)]
+    est_ensemble = sans_fuite.get("ensemble", pd.Series(False, index=sans_fuite.index))
+    eligibles = sans_fuite[~est_ensemble.astype(bool)]
     meilleur = eligibles.sort_values("cv_f1_macro", ascending=False).iloc[0]
-    proches = eligibles[
-        (eligibles["modele"] != meilleur["modele"])
-        & (meilleur["cv_f1_macro"] - eligibles["cv_f1_macro"] <= seuil)
+    proches = sans_fuite[
+        (sans_fuite["modele"] != meilleur["modele"])
+        & (meilleur["cv_f1_macro"] - sans_fuite["cv_f1_macro"] <= seuil)
     ]
     return {
         "modele": meilleur["modele"],

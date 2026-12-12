@@ -30,6 +30,23 @@ def test_champion_classe_exclut_le_contraste_et_signale_l_egalite():
     assert champion["egalite_avec"] == ["b"]  # à 0,003 de F1 ; « c » est trop loin
 
 
+def test_un_ensemble_n_est_jamais_champion_mais_reste_signale_a_egalite():
+    resultats = pd.DataFrame(
+        {
+            "modele": ["vote", "simple", "autre"],
+            "cv_f1_macro": [0.804, 0.800, 0.700],
+            "test_global_f1_macro": [0.5, 0.5, 0.5],
+            "leakage_reference": [False, False, False],
+            "date_entrainement": ["2026-01-01T00:00:00"] * 3,
+            "ensemble": [True, False, False],
+        }
+    )
+    champion = choisir_champion_classe(resultats, seuil=0.005)
+    assert champion["modele"] == "simple"
+    assert champion["ensemble"] is False
+    assert champion["egalite_avec"] == ["vote"]
+
+
 def test_champion_classe_choisi_sans_regarder_le_test():
     resultats = _resultats_classe()
     resultats["test_global_f1_macro"] = resultats["test_global_f1_macro"][::-1].to_numpy()

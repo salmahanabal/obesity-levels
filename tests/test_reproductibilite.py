@@ -40,5 +40,7 @@ def test_le_champion_enregistre_ne_depend_que_de_la_validation_croisee():
 
     resultats = pd.read_csv(RACINE / "reports" / "resultats_classification.csv")
     attendu = choisir_champion_classe(resultats, CONFIG["tie_threshold"])["modele"]
-    eligibles = resultats[~resultats["leakage_reference"].astype(bool)]
+    eligibles = resultats[
+        ~resultats["leakage_reference"].astype(bool) & ~resultats["ensemble"].astype(bool)
+    ]
     assert attendu == eligibles.sort_values("cv_f1_macro", ascending=False).iloc[0]["modele"]

@@ -305,16 +305,18 @@ def construire_rapport(sortie: Path | None = None, racine: Path = RACINE) -> Pat
         "(proxy).",
         "legende",
     )
-    meilleur_individuel = honnetes[~honnetes["ensemble"].astype(bool)].iloc[0]
+    ligne_champion = honnetes[honnetes["modele"] == cc["modele"]].iloc[0]
+    meilleur_ensemble = honnetes[honnetes["ensemble"].astype(bool)].iloc[0]
     P(
         f"Le champion est {nom_modele(cc['modele'])} (F1 macro de validation croisée "
         f"{cc['cv_f1_macro']:.3f}). Égalité avec : {egalite}. {len(cc['egalite_avec']) + 1} modèles sont à "
         f"moins de 0,005 de F1 les uns des autres, un écart bien inférieur à l'écart-type entre "
-        f"plis ({honnetes.iloc[0]['cv_f1_std']:.3f}) : le classement fin ne doit pas être "
-        f"sur-interprété. Le meilleur "
-        f"modèle individuel est {nom_modele(meilleur_individuel['modele'])}. Les hyperparamètres "
-        f"des membres d'un ensemble ayant été choisis sur les mêmes plis, le score de validation "
-        f"croisée des ensembles est un peu optimiste."
+        f"plis ({ligne_champion['cv_f1_std']:.3f}) : le classement fin ne doit pas être "
+        f"sur-interprété. Les ensembles ne sont pas éligibles au titre de champion : leurs "
+        f"membres sont choisis sur les mêmes plis qui les notent, donc leur score est un peu "
+        f"optimiste (le meilleur, {nom_modele(meilleur_ensemble['modele'])}, affiche "
+        f"{meilleur_ensemble['cv_f1_macro']:.3f}). Cette exclusion a été décidée après avoir "
+        f"vu les résultats : ce n'est pas une règle pré-enregistrée."
     )
     P(
         f"<b>Effet de la fuite.</b> Avec Weight et Height, le modèle de contraste atteint un F1 de "
