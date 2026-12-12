@@ -39,7 +39,7 @@ Le poids original n'est jamais supprimé, mais il n'est jamais donné au modèle
 
 - **Règles anti-fuite testées** : le modèle de classe n'utilise ni Weight ni Height ; le modèle de poids utilise Height mais jamais Weight ; le poids original est une colonne de référence qu'aucun code ne passe aux modèles (tests automatisés).
 - **Un seul découpage** 70/30 stratifié (graine 42, 1460 / 627 lignes), doublons supprimés avant, préprocesseur ajusté sur le train dans le même Pipeline que le modèle.
-- **Champion choisi sur la validation croisée**, jamais sur le test ; les égalités (moins de 0,005 de F1) sont signalées.
+- **Champion choisi sur la validation croisée**, jamais sur le test ; les égalités (moins de 0,005 de F1) sont signalées. Les ensembles (vote, empilement) restent comparés mais ne peuvent pas être champion : leur score est biaisé à la hausse (décision prise après avoir vu les résultats).
 - **Honnêteté sur les lignes synthétiques** : environ 76% des lignes sont « synthétiques (proxy) ». Toute métrique est donnée globalement **et** séparément pour les lignes synthétiques et collectées.
 - **Run de contraste** avec fuite pour mesurer l'effet de la triche (jamais retenu).
 - Interface en français, API, image Docker, CI, rapport PDF généré par commande.
@@ -53,7 +53,7 @@ Le poids original n'est jamais supprimé, mais il n'est jamais donné au modèle
 
 ## Résultats
 
-**Champion de classe : Vote des 3 meilleurs**, F1 macro de validation croisée **0.800**, test 0.789. Égalité avec : Empilement des 3 meilleurs, Gradient boosting par histogrammes.
+**Champion de classe : Gradient boosting par histogrammes**, F1 macro de validation croisée **0.796**, test 0.784. Égalité avec : Vote des 3 meilleurs, Empilement des 3 meilleurs.
 **Champion de poids : Forêt aléatoire**, RMSE de validation croisée **9.08 kg**, test 9.58 kg.
 
 ### Classification
@@ -99,12 +99,12 @@ Le champion de poids fait **6.81 kg** d'erreur (RMSE) sur les lignes synthétiqu
 |  | Toutes | Synthétiques (proxy) | Collectées (proxy) |
 |---|---|---|---|
 | Personnes | 627 | 470 | 157 |
-| Cohérence (classe via IMC prédit = classe prédite) | 63.3% | 66.6% | 53.5% |
-| Accuracy, classe directe | 79.4% | 87.4% | 55.4% |
+| Cohérence (classe via IMC prédit = classe prédite) | 62.0% | 66.0% | 50.3% |
+| Accuracy, classe directe | 78.8% | 87.0% | 54.1% |
 | Accuracy, classe via IMC prédit | 61.6% | 67.2% | 44.6% |
 | Accuracy, classe via IMC vrai (plafond) | 93.8% | 91.9% | 99.4% |
 
-Passer par l'IMC prédit (61.6% d'accuracy) fait moins bien que la classification directe (79.4%) : une erreur de quelques kilos suffit à changer de classe.
+Passer par l'IMC prédit (61.6% d'accuracy) fait moins bien que la classification directe (78.8%) : une erreur de quelques kilos suffit à changer de classe.
 
 <p align="center">
 <img src="figures/confusion_champion.png" alt="Matrice de confusion du champion" width="48%">
@@ -208,7 +208,7 @@ curl -X POST http://localhost:8000/predict/weight -H "Content-Type: application/
 
 | Vérification | Résultat |
 |---|---|
-| `GET /health` | `statut: ok`, champions `vote_top3` (classe) et `foret_aleatoire` (poids) chargés |
+| `GET /health` | `statut: ok`, champions chargés (à ce moment-là `vote_top3` en classe, remplacé depuis par `hist_gradient_boosting` ; `foret_aleatoire` en poids) |
 | `POST /predict/weight` (homme, 30 ans, 1,80 m) | poids prédit 91,9 kg, IMC 28,4 |
 | Utilisateur dans le conteneur | UID 10001 (pas root) |
 | Healthcheck Docker | `healthy` |
@@ -217,7 +217,7 @@ curl -X POST http://localhost:8000/predict/weight -H "Content-Type: application/
 
 - Le proxy « synthétique » est une heuristique ; les métriques sur les lignes collectées reposent sur peu de personnes et sont bruitées.
 - Les lignes synthétiques du test ressemblent à des lignes vues à l'entraînement (voisins SMOTE) : leur score est probablement flatteur (hypothèse non testée).
-- Les scores de validation croisée des ensembles sont un peu optimistes (hyperparamètres des membres choisis sur les mêmes plis).
+- Les scores de validation croisée des ensembles sont un peu optimistes (hyperparamètres des membres choisis sur les mêmes plis) : c'est pourquoi ils sont exclus du titre de champion, une décision prise après avoir vu les résultats.
 - Biais de genre mesuré, pas corrigé ; grilles d'hyperparamètres petites ; pas de choix libre du modèle dans l'interface.
 - Outil pédagogique, non validé médicalement.
 

@@ -1,14 +1,14 @@
 {
   "classe": {
-    "modele": "vote_top3",
-    "cv_f1_macro": 0.7999438724776052,
-    "test_f1_macro": 0.7887436546775671,
-    "date_entrainement": "2026-11-30T14:57:45",
+    "modele": "hist_gradient_boosting",
+    "cv_f1_macro": 0.7961447998373435,
+    "test_f1_macro": 0.783692034143708,
+    "date_entrainement": "2026-11-30T14:55:22",
     "egalite_avec": [
-      "stacking_top3",
-      "hist_gradient_boosting"
+      "vote_top3",
+      "stacking_top3"
     ],
-    "ensemble": true
+    "ensemble": false
   },
   "poids": {
     "modele": "foret_aleatoire",
@@ -18,7 +18,7 @@
   },
   "coupure_surpoids_apprise": 26.900000000000027,
   "registre_mlflow": {
-    "classe": "obesity-levels-classe v1",
+    "classe": "obesity-levels-classe v2",
     "poids": "obesity-levels-poids v1"
   }
 }
