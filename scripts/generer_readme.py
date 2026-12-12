@@ -409,7 +409,14 @@ docker run -p 8000:8000 obesity-levels
 
 - `ruff check .` et `ruff format --check .` ; `pytest` (fuite, découpage, préprocesseur ajusté sur le train, champion, interface, API, notebooks, rapport).
 - Intégration continue GitHub Actions : lint, données, entraînement, tests, rapport, puis construction et contrôle de l'image Docker.
-- Docker n'est pas utilisé en local sur la machine de développement : l'image est validée par la CI.
+- Docker ne fonctionne pas sur la machine de développement : l'image est validée par la CI et, en plus, lors d'un test manuel dans un GitHub Codespace (Docker 29.9.2, modèles entraînés dans un conteneur `python:3.11`, mêmes chiffres qu'en local) :
+
+| Vérification | Résultat |
+|---|---|
+| `GET /health` | `statut: ok`, champions `vote_top3` (classe) et `foret_aleatoire` (poids) chargés |
+| `POST /predict/weight` (homme, 30 ans, 1,80 m) | poids prédit 91,9 kg, IMC 28,4 |
+| Utilisateur dans le conteneur | UID 10001 (pas root) |
+| Healthcheck Docker | `healthy` |
 
 ## {sections[9]}
 
@@ -554,7 +561,14 @@ docker run -p 8000:8000 obesity-levels
 
 - `ruff check .` and `ruff format --check .`; `pytest` (leakage, split, preprocessor fitted on train, champion, interface, API, notebooks, report).
 - GitHub Actions continuous integration: lint, data, training, tests, report, then Docker image build and health check.
-- Docker is not used locally on the development machine: the image is validated by CI.
+- Docker does not run on the development machine: the image is validated by CI and, in addition, by a manual test in a GitHub Codespace (Docker 29.9.2, models trained in a `python:3.11` container, same numbers as locally):
+
+| Check | Result |
+|---|---|
+| `GET /health` | `statut: ok`, champions `vote_top3` (class) and `foret_aleatoire` (weight) loaded |
+| `POST /predict/weight` (male, 30 years old, 1.80 m) | predicted weight 91.9 kg, BMI 28.4 |
+| User inside the container | UID 10001 (not root) |
+| Docker healthcheck | `healthy` |
 
 ## {sections[9]}
 

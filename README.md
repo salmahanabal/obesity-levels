@@ -204,7 +204,14 @@ curl -X POST http://localhost:8000/predict/weight -H "Content-Type: application/
 
 - `ruff check .` and `ruff format --check .`; `pytest` (leakage, split, preprocessor fitted on train, champion, interface, API, notebooks, report).
 - GitHub Actions continuous integration: lint, data, training, tests, report, then Docker image build and health check.
-- Docker is not used locally on the development machine: the image is validated by CI.
+- Docker does not run on the development machine: the image is validated by CI and, in addition, by a manual test in a GitHub Codespace (Docker 29.9.2, models trained in a `python:3.11` container, same numbers as locally):
+
+| Check | Result |
+|---|---|
+| `GET /health` | `statut: ok`, champions `vote_top3` (class) and `foret_aleatoire` (weight) loaded |
+| `POST /predict/weight` (male, 30 years old, 1.80 m) | predicted weight 91.9 kg, BMI 28.4 |
+| User inside the container | UID 10001 (not root) |
+| Docker healthcheck | `healthy` |
 
 ## Limitations
 
